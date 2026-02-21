@@ -1,0 +1,36 @@
+pipeline:
+  name: "realtime-event-pipeline"
+  version: "1.0.0"
+
+kafka:
+  bootstrap_servers: "localhost:9092"
+  topics:
+    events: "ecommerce_events"
+    dlq: "ecommerce_events_dlq"
+  consumer:
+    group_id: "event-pipeline-consumer"
+    auto_offset_reset: "latest"
+    max_offsets_per_trigger: 10000
+
+spark:
+  app_name: "RealTimeEventPipeline"
+  master: "local[*]"  # Change to cluster URL in production
+  shuffle_partitions: 8
+  trigger_interval: "10 seconds"
+  watermark_delay: "10 minutes"
+
+delta:
+  base_path: "data/delta"
+  paths:
+    bronze: "data/delta/bronze/events"
+    silver: "data/delta/silver/events"
+    gold_revenue: "data/delta/gold/hourly_revenue"
+    gold_funnel: "data/delta/gold/funnel_metrics"
+    gold_products: "data/delta/gold/product_performance"
+    dlq: "data/delta/dlq/bad_events"
+  checkpoints: "data/checkpoints"
+
+generator:
+  default_rate: 100  # events per second
+  default_duration: 60  # seconds
+  corruption_rate: 0.02  # 2% malformed events for DLQ testing
